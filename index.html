@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Калькулятор монтажа остекления</title>
+    <script src="https://telegram.org"></script>
+    <style>
+        :root {
+            --bg-color: var(--tg-theme-bg-color, #f4f4f9);
+            --card-bg: var(--tg-theme-secondary-bg-color, #ffffff);
+            --text-color: var(--tg-theme-text-color, #1a1a1a);
+            --hint-color: var(--tg-theme-hint-color, #707579);
+            --btn-color: var(--tg-theme-button-color, #2481cc);
+            --btn-text: var(--tg-theme-button-text-color, #ffffff);
+            --border-radius: 14px;
+        }
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 16px; padding-bottom: 90px; }
+        h1 { font-size: 20px; margin: 0 0 16px; font-weight: 700; }
+        .card { background: var(--card-bg); border-radius: var(--border-radius); padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+        label { display: block; font-size: 13px; font-weight: 600; color: var(--hint-color); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.4px; }
+        .value-display { font-size: 22px; font-weight: 700; color: var(--btn-color); float: right; margin-top: -28px; }
+        input[type="range"] { width: 100%; accent-color: var(--btn-color); height: 6px; margin: 10px 0; }
+        .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .btn-group-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+        .choice-btn {
+            background: var(--bg-color); border: 2px solid transparent; color: var(--text-color);
+            padding: 12px 8px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; text-align: center; transition: 0.2s;
+        }
+        .choice-btn.active { border-color: var(--btn-color); background: rgba(36, 129, 204, 0.1); color: var(--btn-color); }
+        .checkbox-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(0,0,0,0.05); }
+        .checkbox-row:last-child { border-bottom: none; }
+        .checkbox-row span { font-size: 15px; }
+        input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--btn-color); }
+        .result-box { background: linear-gradient(135deg, var(--btn-color), #1b66a3); color: #fff; border-radius: var(--border-radius); padding: 18px; margin-top: 16px; }
+        .result-title { font-size: 13px; opacity: 0.9; margin-bottom: 4px; }
+        .result-price { font-size: 28px; font-weight: 800; }
+        .result-note { font-size: 12px; opacity: 0.85; margin-top: 8px; line-height: 1.4; }
+        .submit-btn {
+            position: fixed; bottom: 16px; left: 16px; right: 16px;
+            background: var(--btn-color); color: var(--btn-text); border: none;
+            padding: 16px; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Расчет монтажа остекления</h1>
+
+    <div class="card">
+        <label>Площадь остекления</label>
+        <div class="value-display"><span id="areaVal">25</span> м²</div>
+        <input type="range" id="areaInput" min="5" max="300" value="25" step="1" oninput="calculate()">
+    </div>
+
+    <div class="card">
+        <label>Тип системы и профиля</label>
+        <div class="btn-group-3">
+            <div class="choice-btn active" onclick="selectProfile('cold_alu', this)">Холодный алюминий</div>
+            <div class="choice-btn" onclick="selectProfile('warm_alu', this)">Теплый алюминий</div>
+            <div class="choice-btn" onclick="selectProfile('pvc', this)">ПВХ (монтаж)</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <label>Этажность / Высота работ</label>
+        <div class="btn-group-3">
+            <div class="choice-btn active" onclick="selectFloor(1.0, '1–2 этаж', this)">1–2 этаж</div>
+            <div class="choice-btn" onclick="selectFloor(1.15, '3–5 этаж', this)">3–5 этаж</div>
+            <div class="choice-btn" onclick="selectFloor(1.3, 'Выше 5 этажа', this)">Выше 5 эт.</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <label>Сложность монтажа</label>
+        <div class="btn-group">
+            <div class="choice-btn active" onclick="selectDiff(1.0, 'Стандарт (с лесов/перекрытий)', this)">Стандарт</div>
+            <div class="choice-btn" onclick="selectDiff(1.25, 'Сложный (техника / альпинисты)', this)">Сложный (техника)</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <label>Дополнительные работы</label>
+        <div class="checkbox-row">
+            <span>Демонтаж старых конструкций (+800 ₽/м²)</span>
+            <input type="checkbox" id="demontage" onchange="calculate()">
+        </div>
+        <div class="checkbox-row">
+            <span>Утепление и герметизация узлов (+1 200 ₽/м²)</span>
+            <input type="checkbox" id="insulation" onchange="calculate()">
+        </div>
+    </div>
+
+    <div class="result-box">
+        <div class="result-title">Ориентировочная стоимость монтажа:</div>
+        <div class="result-price" id="totalPrice">125 000 – 140 000 ₽</div>
+        <div class="result-note" id="breakdownText">Тариф: от 5 000 ₽/м² • Коэф. высоты/сложности: ×1.00</div>
+    </div>
+
+    <button class="submit-btn" onclick="sendOrder()">Отправить расчет инженеру</button>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        let state = {
+            area: 25,
+            profile: 'cold_alu',
+            profileName: 'Холодный алюминий',
+            floorCoef: 1.0,
+            floorName: '1–2 этаж',
+            diffCoef: 1.0,
+            diffName: 'Стандарт'
+        };
+
+        const rates = {
+            cold_alu: { min: 5000, max: 5500 },
+            warm_alu: { min: 6000, max: 8000 },
+            pvc:      { min: 4500, max: 5500 }
+        };
+
+        function selectProfile(type, el) {
+            state.profile = type;
+            state.profileName = el.innerText;
+            el.parentElement.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('active'));
+            el.classList.add('active');
+            calculate();
+        }
+
+        function selectFloor(coef, name, el) {
+            state.floorCoef = coef;
+            state.floorName = name;
+            el.parentElement.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('active'));
+            el.classList.add('active');
+            calculate();
+        }
+
+        function selectDiff(coef, name, el) {
+            state.diffCoef = coef;
+            state.diffName = name;
+            el.parentElement.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('active'));
+            el.classList.add('active');
+            calculate();
+        }
+
+        function calculate() {
+            state.area = parseInt(document.getElementById('areaInput').value);
+            document.getElementById('areaVal').innerText = state.area;
+
+            let baseMin = rates[state.profile].min;
+            let baseMax = rates[state.profile].max;
+
+            let extras = 0;
+            if (document.getElementById('demontage').checked) extras += 800;
+            if (document.getElementById('insulation').checked) extras += 1200;
+
+            let totalCoef = state.floorCoef * state.diffCoef;
+
+            let finalMin = Math.round(((baseMin + extras) * state.area * totalCoef) / 1000) * 1000;
+            let finalMax = Math.round(((baseMax + extras) * state.area * totalCoef) / 1000) * 1000;
+
+            document.getElementById('totalPrice').innerText = 
+                finalMin.toLocaleString('ru-RU') + ' – ' + finalMax.toLocaleString('ru-RU') + ' ₽';
+
+            document.getElementById('breakdownText').innerText = 
+                `Тариф: от ${baseMin.toLocaleString('ru-RU')} ₽/м² • Коэф. высоты/сложности: ×${totalCoef.toFixed(2)}`;
+        }
+
+        function sendOrder() {
+            const priceText = document.getElementById('totalPrice').innerText;
+            const demontageText = document.getElementById('demontage').checked ? 'Да' : 'Нет';
+            const insulationText = document.getElementById('insulation').checked ? 'Да' : 'Нет';
+            
+            const message = `Здравствуйте! Сделал расчет монтажа в боте:\n• Площадь: ${state.area} м²\n• Профиль: ${state.profileName}\n• Высота: ${state.floorName}\n• Сложность: ${state.diffName}\n• Демонтаж: ${demontageText}\n• Утепление узлов: ${insulationText}\n• Итого: ${priceText}`;
+            
+            const yourUsername = 'Don1Ton'; 
+            const url = `https://t.me{yourUsername}?text=${encodeURIComponent(message)}`;
+            
+            if (tg && tg.openTelegramLink) {
+                tg.openTelegramLink(url);
+            } else {
+                window.open(url, '_blank');
+            }
+        }
+
+        calculate();
+    </script>
+</body>
+</html>
