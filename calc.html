@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pro-Rab — расчёт стройки</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background:#f4f4f9; color:#1a1a1a; margin:0; padding:16px 16px calc(90px + env(safe-area-inset-bottom)); }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .sub { font-size:12px; color:#707579; margin-bottom:14px; }
+  .card { background:#fff; border-radius:14px; padding:14px; margin-bottom:12px; box-shadow:0 2px 6px rgba(0,0,0,0.05); }
+  label { display:block; font-size:12px; font-weight:700; color:#707579; margin-bottom:8px; text-transform:uppercase; }
+  select, input[type="number"] { width:100%; padding:12px; border-radius:10px; border:2px solid #e6e8eb; font-size:15px; background:#fff; color:#1a1a1a; }
+  select:focus, input:focus { outline:none; border-color:#2481cc; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
+  button.opt { background:#f0f2f5; border:2px solid transparent; color:#1a1a1a; padding:12px 6px; border-radius:10px; font-size:13px; font-weight:600; cursor:pointer; }
+  button.opt.active { border-color:#2481cc; background:#e6f2fc; color:#2481cc; }
+  .row { display:flex; align-items:center; justify-content:space-between; padding:9px 0; font-size:14px; border-bottom:1px solid #f0f2f5; }
+  .row:last-child { border-bottom:none; }
+  input[type="checkbox"] { width:22px; height:22px; accent-color:#2481cc; }
+  .res { background:linear-gradient(135deg,#2481cc,#1b66a3); color:#fff; border-radius:14px; padding:16px; margin-top:12px; }
+  .price { font-size:26px; font-weight:800; margin:4px 0; }
+  .note { font-size:12px; opacity:.9; line-height:1.4; }
+  .line { display:flex; justify-content:space-between; font-size:13px; padding:5px 0; border-bottom:1px solid rgba(255,255,255,.15); }
+  .line:last-child { border-bottom:none; }
+  .send { position:fixed; bottom:calc(14px + env(safe-area-inset-bottom)); left:16px; right:16px; background:#1b66a3; color:#fff; border:none; padding:16px; border-radius:14px; font-size:16px; font-weight:700; cursor:pointer; }
+  .hint { font-size:11px; color:#8a8f94; margin-top:6px; }
+</style>
+</head>
+<body>
+
+<h1>Расчёт стройки и отделки</h1>
+<div class="sub">Предварительная оценка по ценам Приморья, декабрь 2026</div>
+
+<div class="card">
+  <label>Регион</label>
+  <select id="region"></select>
+  <div class="hint" id="regionHint"></div>
+</div>
+
+<div class="card">
+  <label>Дом</label>
+  <div class="grid2">
+    <div><input type="number" id="area" value="100" min="10" max="1000" placeholder="Площадь, м²"><div class="hint">Площадь дома</div></div>
+    <div><input type="number" id="floors" value="1" min="1" max="5" placeholder="Этажей"><div class="hint">Этажность</div></div>
+  </div>
+  <div class="grid2" style="margin-top:10px;">
+    <div><input type="number" id="len" value="10" min="3" max="60" placeholder="Длина, м"><div class="hint">Длина дома</div></div>
+    <div><input type="number" id="wid" value="10" min="3" max="60" placeholder="Ширина, м"><div class="hint">Ширина дома</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <label>Фундамент</label>
+  <div class="grid3" id="fundGroup">
+    <button type="button" class="opt active" data-k="lenta">Лента</button>
+    <button type="button" class="opt" data-k="plita">Плита</button>
+    <button type="button" class="opt" data-k="svai">Сваи</button>
+  </div>
+</div>
+
+<div class="card">
+  <label>Стены</label>
+  <div class="grid2" id="wallGroup">
+    <button type="button" class="opt active" data-k="gazobeton">Газобетон</button>
+    <button type="button" class="opt" data-k="kirpich">Кирпич</button>
+    <button type="button" class="opt" data-k="karkas">Каркас</button>
+    <button type="button" class="opt" data-k="fahverk">Фахверк</button>
+  </div>
+</div>
+
+<div class="card">
+  <label>Кровля</label>
+  <div class="grid3" id="roofGroup">
+    <button type="button" class="opt active" data-k="metallocherepica">Металлочерепица</button>
+    <button type="button" class="opt" data-k="gibkaya">Гибкая</button>
+    <button type="button" class="opt" data-k="proflist">Профлист</button>
+  </div>
+</div>
+
+<div class="card">
+  <label>Инженерия и отделка</label>
+  <div class="row"><span>Водопровод и канализация</span><input type="checkbox" id="water"></div>
+  <div class="row"><span>Отопление (тёплый пол)</span><input type="checkbox" id="heat"></div>
+  <div class="row"><span>Электрика</span><input type="checkbox" id="elec"></div>
+  <div class="row"><span>Черновая отделка</span><input type="checkbox" id="rough"></div>
+  <div class="row"><span>Чистовая отделка</span><input type="checkbox" id="finish"></div>
+</div>
+
+<div class="res">
+  <div style="font-size:13px;">Ориентировочная стоимость работ:</div>
+  <div class="price" id="tot">—</div>
+  <div id="lines" style="margin-top:10px;"></div>
+  <div class="note" id="det" style="margin-top:10px;"></div>
+</div>
+
+<button type="button" class="send" id="sendBtn">Отправить расчёт инженеру</button>
+
+<script>
+var DB = {"meta": {"region_base": "Приморский край (Владивосток)", "updated": "2026-12-30", "note": "Цены за РАБОТУ без материалов. Вилка min-max по открытым прайсам подрядчиков."}, "regions": {"Приморский край": 1.0, "Хабаровский край": 1.05, "Амурская область": 1.0, "Сахалинская область": 1.35, "Камчатский край": 1.3, "Магаданская область": 1.35, "Якутия": 1.3, "Еврейская АО": 1.02, "Забайкальский край": 1.05, "Москва": 1.45, "Московская область": 1.3, "Санкт-Петербург": 1.35, "Ленинградская область": 1.25, "Новосибирская область": 1.1, "Свердловская область": 1.1, "Краснодарский край": 1.05, "Ростовская область": 1.0, "Татарстан": 1.05, "Красноярский край": 1.15, "Иркутская область": 1.12}, "works": {"Земляные работы": {"ед": "м³", "min": 400, "max": 1500}, "Песчано-щебёночная подушка": {"ед": "м²", "min": 400, "max": 600}, "Опалубка монтаж/демонтаж": {"ед": "м²", "min": 600, "max": 900}, "Армирование (вязка каркаса)": {"ед": "т", "min": 15000, "max": 18000}, "Бетонирование (приём и укладка)": {"ед": "м³", "min": 1200, "max": 2200}, "Ленточный фундамент (комплекс)": {"ед": "м³", "min": 2100, "max": 4500}, "Плитный фундамент (комплекс)": {"ед": "м²", "min": 3500, "max": 5500}, "Сваи винтовые (установка)": {"ед": "шт", "min": 1700, "max": 2500}, "Кладка газобетона": {"ед": "м³", "min": 2500, "max": 4000}, "Кладка кирпича": {"ед": "м³", "min": 3500, "max": 5500}, "Монолит стены/перекрытие": {"ед": "м³", "min": 6000, "max": 9000}, "Каркас дома (сборка)": {"ед": "м²", "min": 3500, "max": 6000}, "Фахверк (сборка каркаса)": {"ед": "м²", "min": 6000, "max": 12000}, "Утепление стен": {"ед": "м²", "min": 239, "max": 600}, "Обшивка ГКЛ/OSB": {"ед": "м²", "min": 499, "max": 800}, "Стропильная система": {"ед": "м²", "min": 800, "max": 1500}, "Монтаж металлочерепицы": {"ед": "м²", "min": 270, "max": 600}, "Монтаж гибкой черепицы": {"ед": "м²", "min": 390, "max": 800}, "Монтаж профлиста": {"ед": "м²", "min": 200, "max": 450}, "Водосток": {"ед": "м.п.", "min": 350, "max": 700}, "Штукатурка стен по маякам": {"ед": "м²", "min": 852, "max": 1022}, "Шпаклёвка стен": {"ед": "м²", "min": 194, "max": 420}, "Покраска стен": {"ед": "м²", "min": 181, "max": 420}, "Поклейка обоев": {"ед": "м²", "min": 350, "max": 600}, "Стяжка пола": {"ед": "м²", "min": 437, "max": 910}, "Наливной пол": {"ед": "м²", "min": 255, "max": 340}, "Укладка плитки на стены": {"ед": "м²", "min": 1076, "max": 1820}, "Укладка плитки на пол": {"ед": "м²", "min": 964, "max": 1600}, "Укладка ламината": {"ед": "м²", "min": 400, "max": 630}, "Тёплый пол (монтаж)": {"ед": "м²", "min": 341, "max": 600}, "Электрика (точка)": {"ед": "шт", "min": 800, "max": 1500}, "Сантехника (точка)": {"ед": "шт", "min": 2500, "max": 4500}, "Разводка водопровода": {"ед": "м.п.", "min": 600, "max": 1200}, "Разводка канализации": {"ед": "м.п.", "min": 700, "max": 1400}}};
+var state = { fund:'lenta', wall:'gazobeton', roof:'metallocherepica' };
+
+var sel = document.getElementById('region');
+Object.keys(DB.regions).forEach(function(r){
+  var o = document.createElement('option'); o.value = r; o.textContent = r; sel.appendChild(o);
+});
+sel.value = 'Приморский край';
+
+function w(name){ return DB.works[name]; }
+function price(name, regionK, qty){
+  var p = w(name); if(!p) return 0;
+  return Math.round((p.min + p.max) / 2 * regionK * qty);
+}
+
+function bindGroup(id, key){
+  var btns = document.querySelectorAll('#' + id + ' .opt');
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener('click', function(){
+      for (var j = 0; j < btns.length; j++) btns[j].classList.remove('active');
+      this.classList.add('active');
+      state[key] = this.getAttribute('data-k');
+      calc();
+    });
+  }
+}
+bindGroup('fundGroup','fund'); bindGroup('wallGroup','wall'); bindGroup('roofGroup','roof');
+
+function num(id){ return parseFloat(document.getElementById(id).value) || 0; }
+
+function calc(){
+  var regionK = DB.regions[sel.value] || 1;
+  document.getElementById('regionHint').textContent = 'Коэффициент региона: ×' + regionK.toFixed(2);
+
+  var area = num('area'), floors = Math.max(1, num('floors'));
+  var L = num('len'), W = num('wid');
+  var perim = 2 * (L + W);
+  var wallArea = perim * 3 * floors;          // высота этажа 3 м
+  var roofArea = L * W * 1.25;                 // скаты + запас
+  var floorArea = area;
+
+  var items = [];
+
+  // Фундамент
+  if (state.fund === 'lenta') {
+    var volL = perim * 0.4 * 1.2;              // лента 0.4 м × глубина 1.2 м
+    items.push(['Фундамент ленточный', price('Ленточный фундамент (комплекс)', regionK, volL)]);
+    items.push(['Земляные работы', price('Земляные работы', regionK, volL)]);
+  } else if (state.fund === 'plita') {
+    items.push(['Фундамент плитный', price('Плитный фундамент (комплекс)', regionK, area)]);
+    items.push(['Земляные работы', price('Земляные работы', regionK, area * 0.3)]);
+  } else {
+    var piles = Math.ceil(perim / 2) + 4;
+    items.push(['Сваи винтовые (' + piles + ' шт)', price('Сваи винтовые (установка)', regionK, piles)]);
+  }
+
+  // Стены
+  if (state.wall === 'gazobeton') {
+    items.push(['Кладка газобетона', price('Кладка газобетона', regionK, wallArea * 0.375)]);
+  } else if (state.wall === 'kirpich') {
+    items.push(['Кладка кирпича', price('Кладка кирпича', regionK, wallArea * 0.38)]);
+  } else if (state.wall === 'karkas') {
+    items.push(['Каркас дома', price('Каркас дома (сборка)', regionK, wallArea)]);
+    items.push(['Утепление стен', price('Утепление стен', regionK, wallArea)]);
+  } else {
+    items.push(['Фахверк (каркас)', price('Фахверк (сборка каркаса)', regionK, wallArea)]);
+  }
+
+  // Кровля
+  items.push(['Стропильная система', price('Стропильная система', regionK, roofArea)]);
+  if (state.roof === 'metallocherepica') items.push(['Монтаж металлочерепицы', price('Монтаж металлочерепицы', regionK, roofArea)]);
+  if (state.roof === 'gibkaya') items.push(['Монтаж гибкой черепицы', price('Монтаж гибкой черепицы', regionK, roofArea)]);
+  if (state.roof === 'proflist') items.push(['Монтаж профлиста', price('Монтаж профлиста', regionK, roofArea)]);
+  items.push(['Водосток', price('Водосток', regionK, perim)]);
+
+  // Инженерия
+  if (document.getElementById('water').checked) {
+    items.push(['Разводка водопровода', price('Разводка водопровода', regionK, area * 0.15)]);
+    items.push(['Разводка канализации', price('Разводка канализации', regionK, area * 0.1)]);
+    items.push(['Сантехника (точки)', price('Сантехника (точка)', regionK, Math.max(4, Math.round(area / 25)))]);
+  }
+  if (document.getElementById('heat').checked) {
+    items.push(['Тёплый пол', price('Тёплый пол (монтаж)', regionK, area * 0.6)]);
+  }
+  if (document.getElementById('elec').checked) {
+    items.push(['Электрика (точки)', price('Электрика (точка)', regionK, Math.max(20, Math.round(area / 3)))]);
+  }
+  if (document.getElementById('rough').checked) {
+    items.push(['Штукатурка стен', price('Штукатурка стен по маякам', regionK, wallArea * 2)]);
+    items.push(['Стяжка пола', price('Стяжка пола', regionK, floorArea)]);
+  }
+  if (document.getElementById('finish').checked) {
+    items.push(['Шпаклёвка стен', price('Шпаклёвка стен', regionK, wallArea * 2)]);
+    items.push(['Покраска стен', price('Покраска стен', regionK, wallArea * 2)]);
+    items.push(['Укладка ламината', price('Укладка ламината', regionK, floorArea * 0.7)]);
+    items.push(['Укладка плитки', price('Укладка плитки на пол', regionK, floorArea * 0.3)]);
+  }
+
+  var total = 0;
+  var html = '';
+  items.forEach(function(it){
+    total += it[1];
+    html += '<div class="line"><span>' + it[0] + '</span><span>' + it[1].toLocaleString('ru-RU') + ' ₽</span></div>';
+  });
+  document.getElementById('lines').innerHTML = html;
+
+  var lo = Math.round(total * 0.85 / 1000) * 1000;
+  var hi = Math.round(total * 1.15 / 1000) * 1000;
+  document.getElementById('tot').textContent = lo.toLocaleString('ru-RU') + ' – ' + hi.toLocaleString('ru-RU') + ' ₽';
+  document.getElementById('det').textContent = 'Только работа, без материалов. Вилка ±15% — зависит от грунта, доступа техники и сложности узлов. Точная смета — после осмотра.';
+
+  window.__calc = { region: sel.value, area: area, floors: floors, total: lo + ' – ' + hi, items: items };
+}
+
+['area','floors','len','wid'].forEach(function(id){ document.getElementById(id).addEventListener('input', calc); });
+['water','heat','elec','rough','finish'].forEach(function(id){ document.getElementById(id).addEventListener('change', calc); });
+sel.addEventListener('change', calc);
+
+document.getElementById('sendBtn').addEventListener('click', function(){
+  var c = window.__calc;
+  var msg = 'Здравствуйте! Расчёт стройки в боте:\n' +
+    '• Регион: ' + c.region + '\n' +
+    '• Дом: ' + c.area + ' м², ' + c.floors + ' эт.\n' +
+    '• Итого (работа): ' + c.total + '\n' +
+    '• Позиции: ' + c.items.map(function(i){ return i[0]; }).join(', ');
+  var url = 'https://t.me/Don1Ton?text=' + encodeURIComponent(msg);
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if (tg && tg.openTelegramLink) { tg.openTelegramLink(url); } else { window.open(url, '_blank'); }
+});
+
+if (window.Telegram && window.Telegram.WebApp) { try { window.Telegram.WebApp.expand(); } catch(e) {} }
+calc();
+</script>
+</body>
+</html>
