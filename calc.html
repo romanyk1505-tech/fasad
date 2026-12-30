@@ -121,6 +121,14 @@
 </div>
 
 
+
+<h1 style="margin-top:22px;">3D-вид дома</h1>
+<div class="sub">Собирается по твоим размерам и планировке</div>
+<div class="card" style="padding:0; overflow:hidden;">
+  <div id="view3d" style="width:100%; height:320px; background:#dfe6ec;"></div>
+</div>
+<div class="hint" style="margin-top:-6px;">Крути пальцем — вращается. Двумя пальцами — масштаб.</div>
+
 <h1 style="margin-top:22px;">Частые вопросы заказчиков</h1>
 <div class="sub">То, что спрашивают чаще всего — коротко и без воды</div>
 <div class="faq">
@@ -308,5 +316,128 @@ document.getElementById('sendBtn').addEventListener('click', function(){
 if (window.Telegram && window.Telegram.WebApp) { try { window.Telegram.WebApp.expand(); } catch(e) {} }
 syncFromDims();
 </script>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+var scene3d = null, renderer3d = null, camera3d = null, houseGroup = null, ready3d = false;
+
+function init3d(){
+  if (ready3d || typeof THREE === 'undefined') return;
+  var el = document.getElementById('view3d');
+  var w = el.clientWidth, h = el.clientHeight;
+  scene3d = new THREE.Scene();
+  scene3d.background = new THREE.Color(0xdfe6ec);
+  camera3d = new THREE.PerspectiveCamera(45, w / h, 0.1, 1000);
+  renderer3d = new THREE.WebGLRenderer({ antialias: true });
+  renderer3d.setSize(w, h);
+  renderer3d.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  el.appendChild(renderer3d.domElement);
+
+  var hemi = new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.1);
+  scene3d.add(hemi);
+  var dir = new THREE.DirectionalLight(0xffffff, 1.2);
+  dir.position.set(20, 30, 15);
+  scene3d.add(dir);
+
+  var ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(200, 200),
+    new THREE.MeshLambertMaterial({ color: 0x9fb08a })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.05;
+  scene3d.add(ground);
+
+  houseGroup = new THREE.Group();
+  scene3d.add(houseGroup);
+
+  // вращение пальцем
+  var dragging = false, px = 0, py = 0, rotY = 0.6, rotX = 0.35, dist = 30;
+  var cv = renderer3d.domElement;
+  cv.addEventListener('pointerdown', function(e){ dragging = true; px = e.clientX; py = e.clientY; });
+  cv.addEventListener('pointerup', function(){ dragging = false; });
+  cv.addEventListener('pointermove', function(e){
+    if (!dragging) return;
+    rotY -= (e.clientX - px) * 0.01;
+    rotX = Math.max(0.05, Math.min(1.3, rotX + (e.clientY - py) * 0.008));
+    px = e.clientX; py = e.clientY;
+  });
+  cv.addEventListener('wheel', function(e){ e.preventDefault(); dist = Math.max(12, Math.min(80, dist + e.deltaY * 0.03)); }, { passive: false });
+
+  function animate(){
+    requestAnimationFrame(animate);
+    camera3d.position.x = Math.sin(rotY) * Math.cos(rotX) * dist;
+    camera3d.position.z = Math.cos(rotY) * Math.cos(rotX) * dist;
+    camera3d.position.y = Math.sin(rotX) * dist;
+    camera3d.lookAt(0, 2, 0);
+    renderer3d.render(scene3d, camera3d);
+  }
+  animate();
+  ready3d = true;
+}
+
+function buildHouse(L, W, floors, rooms, wallType, roofType){
+  if (!ready3d) init3d();
+  if (!ready3d) return;
+  while (houseGroup.children.length) houseGroup.remove(houseGroup.children[0]);
+
+  var fh = 3;                       // высота этажа
+  var H = fh * floors;
+  var wallColors = { gazobeton:0xe8e4dc, kirpich:0xb5654a, karkas:0xd9c9a8, fahverk:0xf0ece4, brus:0xc49a6c, monolit:0xb8bcc0 };
+  var wallMat = new THREE.MeshLambertMaterial({ color: wallColors[wallType] || 0xe8e4dc });
+  var t = 0.4;                      // толщина стены
+
+  // стены — 4 коробки
+  function box(w, h, d, x, y, z, mat){
+    var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    houseGroup.add(m);
+    return m;
+  }
+  box(L, H, t, 0, H/2, W/2, wallMat);
+  box(L, H, t, 0, H/2, -W/2, wallMat);
+  box(t, H, W, L/2, H/2, 0, wallMat);
+  box(t, H, W, -L/2, H/2, 0, wallMat);
+
+  // перегородки по комнатам
+  var partMat = new THREE.MeshLambertMaterial({ color: 0xf5f2ec });
+  var cols = Math.ceil(Math.sqrt(rooms));
+  var rows = Math.ceil(rooms / cols);
+  for (var i = 1; i < cols; i++) {
+    var x = -L/2 + (L / cols) * i;
+    box(0.15, H, W - t, x, H/2, 0, partMat);
+  }
+  for (var j = 1; j < rows; j++) {
+    var z = -W/2 + (W / rows) * j;
+    box(L - t, H, 0.15, 0, H/2, z, partMat);
+  }
+
+  // перекрытия между этажами
+  var slabMat = new THREE.MeshLambertMaterial({ color: 0xcfd4d8 });
+  for (var f = 1; f < floors; f++) box(L, 0.2, W, 0, fh * f, 0, slabMat);
+
+  // крыша
+  var roofMat = new THREE.MeshLambertMaterial({ color: roofType === 'gibkaya' ? 0x6b4a3a : (roofType === 'proflist' ? 0x8a9096 : 0x4a6b8a) });
+  var rh = Math.min(L, W) * 0.35;
+  var roofGeo = new THREE.ConeGeometry(Math.max(L, W) * 0.72, rh, 4);
+  var roof = new THREE.Mesh(roofGeo, roofMat);
+  roof.position.y = H + rh / 2;
+  roof.rotation.y = Math.PI / 4;
+  houseGroup.add(roof);
+
+  // фундамент
+  var fundMat = new THREE.MeshLambertMaterial({ color: 0x9a9a9a });
+  box(L + 0.6, 0.5, W + 0.6, 0, -0.25, 0, fundMat);
+}
+
+// пересобирать дом при каждом пересчёте
+var _origCalc = calc;
+calc = function(){
+  _origCalc();
+  var c = window.__calc;
+  if (c) buildHouse(num('len'), num('wid'), Math.max(1, num('floors')), parseInt(state.rooms,10)||3, state.wall, state.roof);
+};
+setTimeout(function(){ calc(); }, 300);
+</script>
+
 </body>
 </html>
