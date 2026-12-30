@@ -27,6 +27,13 @@
   .line { display:flex; justify-content:space-between; font-size:13px; padding:5px 0; border-bottom:1px solid rgba(255,255,255,.15); }
   .line:last-child { border-bottom:none; }
   .send { position:fixed; bottom:calc(14px + env(safe-area-inset-bottom)); left:16px; right:16px; background:#1b66a3; color:#fff; border:none; padding:16px; border-radius:14px; font-size:16px; font-weight:700; cursor:pointer; }
+  .faq { margin-top: 4px; }
+  .faq details { background:#fff; border-radius:12px; padding:12px 14px; margin-bottom:8px; box-shadow:0 2px 6px rgba(0,0,0,0.05); }
+  .faq summary { font-size:14px; font-weight:700; cursor:pointer; list-style:none; display:flex; justify-content:space-between; gap:10px; }
+  .faq summary::-webkit-details-marker { display:none; }
+  .faq summary::after { content:'+'; color:#2481cc; font-weight:800; }
+  .faq details[open] summary::after { content:'–'; }
+  .faq p { font-size:13px; line-height:1.5; color:#4a4f54; margin:10px 0 0; }
   .hint { font-size:11px; color:#8a8f94; margin-top:6px; }
 </style>
 </head>
@@ -95,6 +102,22 @@
   <div class="price" id="tot">—</div>
   <div id="lines" style="margin-top:10px;"></div>
   <div class="note" id="det" style="margin-top:10px;"></div>
+</div>
+
+
+<h1 style="margin-top:22px;">Частые вопросы заказчиков</h1>
+<div class="sub">То, что спрашивают чаще всего — коротко и без воды</div>
+<div class="faq">
+  <details><summary>Смета точно не вырастет?</summary><p>Смета — это расчёт по тому, что видно до начала работ. Скрытые дефекты (кривые стены, старая проводка, гнилые лаги) вскрываются только после демонтажа. Поэтому в договоре прописывается порядок допработ: сначала письменное согласование с ценой и сроком, потом работа. Без подписи — ничего не делается.</p></details>
+  <details><summary>Что входит в стоимость, а что нет?</summary><p>В смете всегда отдельными строками: работы, материалы, вывоз мусора, доставка, подъём на этаж, демонтаж. Если позиции нет в смете — её нет и в цене. Спрашивай прямо: «что не включено?»</p></details>
+  <details><summary>Кто покупает материалы?</summary><p>Два варианта: закупка на подрядчике (тогда материалы в смете с наценкой за логистику) или заказчик покупает сам (дешевле, но ответственность за количество и сроки на нём). Обычно договариваются: черновые — подрядчик, чистовые — заказчик.</p></details>
+  <details><summary>Сколько времени займёт?</summary><p>Срок зависит от площади и объёма. Ориентир: черновая отделка квартиры 60 м² — 1,5–2 месяца, дом 100 м² под ключ — 4–6 месяцев. В договоре срок указывается с привязкой к этапам, а не одной датой.</p></details>
+  <details><summary>Какая гарантия на работы?</summary><p>Стандарт — 12 месяцев на отделочные работы, до 3 лет на конструктив и кровлю. Гарантия действует при условии, что материалы соответствуют смете и объект эксплуатируется нормально. Требуй гарантию в договоре, а не на словах.</p></details>
+  <details><summary>Можно посмотреть ваши объекты и поговорить с прошлыми заказчиками?</summary><p>Да. Нормальный подрядчик показывает портфолио за последние 2–3 года и даёт контакты 2–3 заказчиков. Отказ — красный флаг.</p></details>
+  <details><summary>Нужна ли предоплата?</summary><p>Аванс на материалы — нормально, 100% вперёд — нет. Работает схема по этапам: сделали этап, приняли, оплатили. Так обе стороны защищены.</p></details>
+  <details><summary>Кто отвечает за стыки между работами?</summary><p>Если нанимаешь отдельных мастеров на фундамент, кладку, кровлю — за стыки между ними не отвечает никто. Генподрядчик отвечает за результат целиком. Это главный аргумент в пользу одной бригады.</p></details>
+  <details><summary>Можно ли поменять что-то по ходу?</summary><p>Можно, но каждое изменение оформляется письменно: что меняем, на сколько это влияет по деньгам и срокам. Устные «давай переделаем» — главная причина споров при сдаче.</p></details>
+  <details><summary>Как проходит приёмка?</summary><p>По этапам, а не в конце. Прораб присылает фото- и видеоотчёты, на ключевые этапы (заливка, стяжка, скрытые работы) заказчика приглашают лично. Скрытые работы фотографируются до закрытия — иначе потом не докажешь.</p></details>
 </div>
 
 <button type="button" class="send" id="sendBtn">Отправить расчёт инженеру</button>
