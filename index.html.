@@ -3,10 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Расчет монтажа</title>
+<title>Расчет монтажа остекления</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-  body { background: #f4f4f9; color: #1a1a1a; margin: 0; padding: 16px 16px 90px; }
+  body { background: #f4f4f9; color: #1a1a1a; margin: 0; padding: 16px 16px calc(90px + env(safe-area-inset-bottom)); }
   h1 { font-size: 20px; margin: 0 0 14px; }
   .card { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
   label { display: block; font-size: 12px; font-weight: 700; color: #707579; margin-bottom: 8px; text-transform: uppercase; }
@@ -21,7 +22,7 @@
   .res { background: #2481cc; color: #fff; border-radius: 14px; padding: 16px; margin-top: 12px; }
   .price { font-size: 26px; font-weight: 800; margin: 4px 0; }
   .note { font-size: 12px; opacity: 0.9; }
-  .send { position: fixed; bottom: 14px; left: 16px; right: 16px; background: #1b66a3; color: #fff; border: none; padding: 16px; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .send { position: fixed; bottom: calc(14px + env(safe-area-inset-bottom)); left: 16px; right: 16px; background: #1b66a3; color: #fff; border: none; padding: 16px; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -136,9 +137,13 @@
       '• Демонтаж: ' + (d1.checked ? 'Да' : 'Нет') + '\n' +
       '• Утепление: ' + (d2.checked ? 'Да' : 'Нет') + '\n' +
       '• Итого: ' + tot.textContent;
-    window.location.href = 'https://t.me' + '/Don1Ton?text=' + encodeURIComponent(msg);
+    var url = 'https://t.me/Don1Ton?text=' + encodeURIComponent(msg);
+    var tg = window.Telegram && window.Telegram.WebApp;
+    if (tg && tg.openTelegramLink) { tg.openTelegramLink(url); }
+    else { window.open(url, '_blank'); }
   });
 
+  if (window.Telegram && window.Telegram.WebApp) { try { window.Telegram.WebApp.expand(); } catch(e) {} }
   calc();
 })();
 </script>
