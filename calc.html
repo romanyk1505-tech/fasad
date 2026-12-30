@@ -51,12 +51,12 @@
 <div class="card">
   <label>Дом</label>
   <div class="grid2">
-    <div><input type="number" id="area" value="100" min="10" max="1000" placeholder="Площадь, м²"><div class="hint">Площадь дома</div></div>
+    <div><input type="number" id="area" value="100" min="10" max="1000" placeholder="Площадь, м²"><div class="hint">Площадь дома — ширина подставится сама</div></div>
     <div><input type="number" id="floors" value="1" min="1" max="5" placeholder="Этажей"><div class="hint">Этажность</div></div>
   </div>
   <div class="grid2" style="margin-top:10px;">
     <div><input type="number" id="len" value="10" min="3" max="60" placeholder="Длина, м"><div class="hint">Длина дома</div></div>
-    <div><input type="number" id="wid" value="10" min="3" max="60" placeholder="Ширина, м"><div class="hint">Ширина дома</div></div>
+    <div><input type="number" id="wid" value="10" min="3" max="60" placeholder="Ширина, м"><div class="hint">Ширина дома — считается из площади</div></div>
   </div>
 </div>
 
@@ -247,7 +247,24 @@ function calc(){
   window.__calc = { region: sel.value, area: area, floors: floors, total: lo + ' – ' + hi, items: items };
 }
 
-['area','floors','len','wid'].forEach(function(id){ document.getElementById(id).addEventListener('input', calc); });
+var areaEl = document.getElementById('area'), lenEl = document.getElementById('len'), widEl = document.getElementById('wid');
+var lock = false;
+function syncFromArea(){
+  if (lock) return; lock = true;
+  var a = parseFloat(areaEl.value) || 0, l = parseFloat(lenEl.value) || 0;
+  if (a > 0 && l > 0) { widEl.value = (a / l).toFixed(1); }
+  lock = false; calc();
+}
+function syncFromDims(){
+  if (lock) return; lock = true;
+  var l = parseFloat(lenEl.value) || 0, w = parseFloat(widEl.value) || 0;
+  if (l > 0 && w > 0) { areaEl.value = Math.round(l * w); }
+  lock = false; calc();
+}
+areaEl.addEventListener('input', syncFromArea);
+lenEl.addEventListener('input', syncFromDims);
+widEl.addEventListener('input', syncFromDims);
+document.getElementById('floors').addEventListener('input', calc);
 ['water','heat','elec','rough','finish'].forEach(function(id){ document.getElementById(id).addEventListener('change', calc); });
 sel.addEventListener('change', calc);
 
@@ -264,7 +281,7 @@ document.getElementById('sendBtn').addEventListener('click', function(){
 });
 
 if (window.Telegram && window.Telegram.WebApp) { try { window.Telegram.WebApp.expand(); } catch(e) {} }
-calc();
+syncFromDims();
 </script>
 </body>
 </html>
